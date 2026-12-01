@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Clock, ChefHat, Lock, Crown, Flame, X } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useLanguage } from "@/i18n/LanguageContext";
@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 
 const fa = (n: number) => n.toLocaleString("fa-IR");
 
-const usePremium = () => {
+export const usePremium = () => {
   const [state, setState] = useState<{ loggedIn: boolean; premium: boolean }>({ loggedIn: false, premium: false });
   useEffect(() => {
     const check = async (userId?: string) => {
@@ -49,39 +49,13 @@ const PopularFoods = () => {
     setTimeout(() => document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth" }), 400);
   };
 
-  const SITE = "https://www.cookluxury.ir";
   const jsonLd = {
     "@context": "https://schema.org",
     "@type": "ItemList",
     itemListElement: popularFoods.map((f, i) => ({
       "@type": "ListItem",
       position: i + 1,
-      item: {
-        "@type": "Recipe",
-        name: f.name,
-        alternateName: f.nameEn,
-        description: f.summary,
-        recipeCuisine: f.category === "iranian" ? "Persian" : "International",
-        recipeIngredient: f.ingredients.split("، "),
-        image: [new URL(f.image, SITE).href],
-        author: { "@type": "Organization", name: "CookLuxury", url: SITE },
-        recipeCategory: f.category === "iranian" ? "Main course (Persian)" : "Main course",
-        keywords: `${f.name}, ${f.nameEn}, طرز تهیه ${f.name}, دستور پخت`,
-        ...(toIsoDuration(f.time) ? { totalTime: toIsoDuration(f.time), cookTime: toIsoDuration(f.time), prepTime: "PT15M" } : {}),
-        recipeYield: "4",
-        nutrition: {
-          "@type": "NutritionInformation",
-          calories: `${f.nutrition.calories} calories`,
-          proteinContent: `${f.nutrition.protein} g`,
-          carbohydrateContent: `${f.nutrition.carbs} g`,
-          fatContent: `${f.nutrition.fat} g`,
-        },
-        recipeInstructions: [
-          { "@type": "HowToStep", text: `مواد لازم را آماده کنید: ${f.ingredients}.` },
-          ...f.tips.map((t) => ({ "@type": "HowToStep", text: t })),
-          { "@type": "HowToStep", text: `${f.name} را گرم سرو کنید.` },
-        ],
-      },
+      item: recipeSchema(f),
     })),
   };
 
@@ -109,7 +83,7 @@ const PopularFoods = () => {
 
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4">
           {list.map((f) => (
-            <button key={f.id} onClick={() => { setOpenId(f.id); document.getElementById("popular-foods")?.scrollIntoView({ behavior: "smooth" }); }}
+            <Link key={f.id} to={`/recipes/${f.id}`}
               className={`text-start rounded-2xl overflow-hidden bg-card border border-black/25 hover:shadow-lg transition-shadow ${openId === f.id ? "ring-2 ring-primary" : ""}`}>
               <img src={f.image} alt={f.name} loading="lazy" width={912} height={736} className="w-full aspect-[5/4] object-cover" />
               <div className="p-3">
@@ -119,7 +93,7 @@ const PopularFoods = () => {
                   <span className="flex items-center gap-1"><ChefHat className="w-3 h-3" />{f.difficulty}</span>
                 </div>
               </div>
-            </button>
+            </Link>
           ))}
         </div>
       </div>
@@ -127,8 +101,8 @@ const PopularFoods = () => {
   );
 };
 
-const FoodDetail = ({ food, isFa, premium, onUnlock, onClose }: {
-  food: PopularFood; isFa: boolean; premium: boolean; onUnlock: () => void; onClose: () => void;
+export const FoodDetail = ({ food, isFa, premium, onUnlock, onClose }: {
+  food: PopularFood; isFa: boolean; premium: boolean; onUnlock: () => void; onClose?: () => void;
 }) => {
   const n = food.nutrition;
   const stats = [
@@ -141,9 +115,9 @@ const FoodDetail = ({ food, isFa, premium, onUnlock, onClose }: {
     <article className="mb-8 rounded-2xl overflow-hidden bg-card border border-black/25 shadow-lg md:grid md:grid-cols-2">
       <img src={food.image} alt={food.name} width={912} height={736} className="w-full h-full object-cover max-h-96 md:max-h-none" />
       <div className="p-5 md:p-6 space-y-4 relative">
-        <button onClick={onClose} aria-label={isFa ? "بستن" : "Close"} className="absolute top-3 end-3 text-muted-foreground hover:text-foreground">
+        {onClose && <button onClick={onClose} aria-label={isFa ? "بستن" : "Close"} className="absolute top-3 end-3 text-muted-foreground hover:text-foreground">
           <X className="w-5 h-5" />
-        </button>
+        </button>}
         <div>
           <h3 className="text-2xl font-bold">{food.name}</h3>
           <p className="text-sm text-muted-foreground">{food.nameEn}</p>
@@ -196,4 +170,34 @@ function toIsoDuration(t: string): string | null {
   const m = s.match(/(\d+)\s*دقیقه/);
   if (!h && !m) return null;
   return `PT${h ? `${h[1]}H` : ""}${m ? `${m[1]}M` : ""}`;
+}
+
+const SITE = "https://www.cookluxury.ir";
+export function recipeSchema(f: PopularFood) {
+  return {
+        "@type": "Recipe",
+        name: f.name,
+        alternateName: f.nameEn,
+        description: f.summary,
+        recipeCuisine: f.category === "iranian" ? "Persian" : "International",
+        recipeIngredient: f.ingredients.split("، "),
+        image: [new URL(f.image, SITE).href],
+        author: { "@type": "Organization", name: "CookLuxury", url: SITE },
+        recipeCategory: f.category === "iranian" ? "Main course (Persian)" : "Main course",
+        keywords: `${f.name}, ${f.nameEn}, طرز تهیه ${f.name}, دستور پخت`,
+        ...(toIsoDuration(f.time) ? { totalTime: toIsoDuration(f.time), cookTime: toIsoDuration(f.time), prepTime: "PT15M" } : {}),
+        recipeYield: "4",
+        nutrition: {
+          "@type": "NutritionInformation",
+          calories: `${f.nutrition.calories} calories`,
+          proteinContent: `${f.nutrition.protein} g`,
+          carbohydrateContent: `${f.nutrition.carbs} g`,
+          fatContent: `${f.nutrition.fat} g`,
+        },
+        recipeInstructions: [
+          { "@type": "HowToStep", text: `مواد لازم را آماده کنید: ${f.ingredients}.` },
+          ...f.tips.map((t) => ({ "@type": "HowToStep", text: t })),
+          { "@type": "HowToStep", text: `${f.name} را گرم سرو کنید.` },
+        ],
+      };
 }

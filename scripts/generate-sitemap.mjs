@@ -29,10 +29,14 @@ const metadata = {
   "/llms.txt": ["monthly", "0.3"],
 };
 
+export function recipeRoutes(source) {
+  return [...source.matchAll(/\bid:\s*"([a-z0-9-]+)"/g)].map((m) => `/recipes/${m[1]}`);
+}
+
 export function renderSitemap(routes) {
   const paths = [...new Set([...routes, "/llms.txt"])];
   const urls = paths.map((path) => {
-    const [frequency, priority] = metadata[path] ?? ["monthly", "0.5"];
+    const [frequency, priority] = metadata[path] ?? (path.startsWith("/recipes/") ? ["monthly", "0.8"] : ["monthly", "0.5"]);
     const location = `${BASE_URL}${path}`.replaceAll("&", "&amp;").replaceAll('"', "&quot;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
     // No lastmod without an authoritative page-specific content timestamp.
     return `  <url>\n    <loc>${location}</loc>\n    <changefreq>${frequency}</changefreq>\n    <priority>${priority}</priority>\n  </url>`;
@@ -42,7 +46,8 @@ export function renderSitemap(routes) {
 
 export function generateSitemap() {
   const source = readFileSync(resolve(projectRoot, "src/App.tsx"), "utf8");
-  const xml = renderSitemap(publicRoutes(source));
+  const foods = readFileSync(resolve(projectRoot, "src/data/popularFoods.ts"), "utf8");
+  const xml = renderSitemap([...publicRoutes(source), ...recipeRoutes(foods)]);
   const target = resolve(projectRoot, "public/sitemap.xml");
   if (readFileSync(target, "utf8") !== xml) writeFileSync(target, xml);
   return xml;
