@@ -1,6 +1,7 @@
 # AGENTS.md
 
 ## Structure
+- Keep startup splash and visually hidden fallback in the HTML root with critical inline styles; React replaces both on mount without an artificial delay, while noscript restores the readable fallback.
 - Recipe entitlements are reserved and settled atomically through service-only database functions; clients read status through recipe-ai, and image/nutrition calls require a single-use request receipt bound to identity and prompt to prevent quota bypasses.
 - Generate `public/sitemap.xml` from concrete public routes in `src/App.tsx` through the Vite buildStart hook; exclude account/admin routes and omit lastmod without page-specific timestamps, so every deployment updates crawlable URLs without fabricated freshness.
 - Popular recipes (the 40-dish catalog) live on the dedicated `/popular-recipes` page, not on the homepage; each dish also has its own crawlable `/recipes/:id` page (ids from `src/data/popularFoods.ts`, added to the sitemap by the generator) so every dish can rank on its own. All nav/footer/search-dialog links point there; its SEO metadata comes from `seo.popularRecipesTitle`/`popularRecipesDesc` and it is listed in `public/sitemap.xml`.
